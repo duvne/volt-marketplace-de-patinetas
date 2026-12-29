@@ -26,7 +26,8 @@ API Gateway (8081)
 ## Iniciar el backend
 
 1. Inicia MongoDB.
-2. Tienes dos opciones:
+2. Define `MONGODB_URI` en el entorno con la URI de Atlas obtenida de forma segura. No la guardes en el repositorio.
+3. Tienes dos opciones:
 
 ```powershell
 # Opción rápida: inicia los 6 servicios en una sola ejecución

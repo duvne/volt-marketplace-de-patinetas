@@ -1,5 +1,8 @@
 
-$env:MONGODB_URI = "mongodb+srv://duvanjavier159_db_user:DH22092005@patinetas.un4fxyk.mongodb.net/"
+if ([string]::IsNullOrWhiteSpace($env:MONGODB_URI)) {
+    throw "Define MONGODB_URI in the environment before starting the platform."
+}
+
 $env:VOLT_ADMIN_EMAIL="uac@uac.com"
 $env:VOLT_ADMIN_PASSWORD="12345678"
 $services = @(
