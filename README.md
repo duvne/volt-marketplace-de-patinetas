@@ -1,98 +1,239 @@
-# VOLT Backend
+# VOLT
 
-Backend completo para el marketplace P2P de alquiler de patinetas eléctricas. Incluye los cinco microservicios, el Gateway, catálogo, reservas, operaciones, comunicación, seguridad con JWT/BCrypt y auditoría.
+VOLT es una plataforma web para alquilar patinetas eléctricas entre particulares. El proyecto incluye una interfaz web, un API Gateway y cinco microservicios desarrollados con Spring Boot y MongoDB.
+
+## Funciones principales
+
+- Registrar, iniciar sesión y administrar usuarios.
+- Publicar patinetas con marca, modelo, autonomía, tarifas y punto de entrega.
+- Publicar patinetas para que aparezcan inmediatamente en el catálogo.
+- Buscar patinetas por categoría y ciudad.
+- Consultar los puntos de entrega en un mapa interactivo.
+- Crear reservas y pagos.
+- Gestionar actas, incidencias y disputas.
 
 ## Arquitectura
 
 ```text
-Cliente web
-    |
-API Gateway (8081)
-    |-- MS-UsuariosAuth (8082)
-    |-- MS-CatalogoFlota (8083)
-    |-- MS-ReservasPagos (8084)
-    |-- MS-OperacionesIncidencias (8085)
-    |-- MS-Comunicacion (8086)
-              |
-       MongoDB por servicio
+Navegador
+   |
+   v
+API Gateway: http://localhost:8081
+   |
+   +-- Usuarios y autenticacion:     http://localhost:8082
+   +-- Catalogo de patinetas:        http://localhost:8083
+   +-- Reservas y pagos:             http://localhost:8084
+   +-- Operaciones e incidencias:    http://localhost:8085
+   +-- Comunicacion:                 http://localhost:8086
 ```
+
+Todas las rutas de la interfaz pasan por el Gateway. MongoDB se comparte mediante las bases de datos `volt_usuarios`, `volt_catalogo`, `volt_reservas`, `volt_operaciones` y `volt_comunicacion`, segun el microservicio.
 
 ## Requisitos
 
-- JDK 25
-- Maven Wrapper incluido (`mvnw.cmd`)
-- MongoDB en `mongodb+srv://duvanjavier159_db_user:<db_password>@patinetas.un4fxyk.mongodb.net/` o configurar `MONGODB_URI` (reemplaza `<db_password>`)
+- Windows 10 u 11.
+- Java 25.
+- Maven Wrapper incluido en el proyecto (`mvnw.cmd`).
+- Una instancia de MongoDB. El proyecto puede usar MongoDB local o Atlas.
+- PowerShell.
 
-## Iniciar el backend
-
-1. Inicia MongoDB.
-2. Define `MONGODB_URI` en el entorno con la URI de Atlas obtenida de forma segura. No la guardes en el repositorio.
-3. Tienes dos opciones:
+Comprueba Java:
 
 ```powershell
-# Opción rápida: inicia los 6 servicios en una sola ejecución
-.\scripts\start-platform.ps1
+java -version
 ```
 
-o abre una terminal por servicio:
+## Configuracion
+
+Abre PowerShell en la carpeta raiz del proyecto y configura la conexion a MongoDB:
 
 ```powershell
+$env:MONGODB_URI = "mongodb://localhost:27017/"
+```
+
+Para MongoDB Atlas, reemplaza la URI por la cadena de conexion proporcionada por tu cuenta:
+
+```powershell
+$env:MONGODB_URI = "mongodb+srv://USUARIO:PASSWORD@CLUSTER.mongodb.net/"
+```
+
+No guardes el usuario, la contraseña ni la URI real dentro del codigo o del repositorio.
+
+Variables opcionales:
+
+| Variable | Descripcion | Valor local |
+|---|---|---|
+| `MONGODB_URI` | Conexion a MongoDB | Obligatoria |
+| `JWT_SECRET` | Clave utilizada para firmar tokens | Valor de desarrollo incluido |
+| `VOLT_INTERNAL_KEY` | Clave para comunicaciones internas | Valor de desarrollo incluido |
+| `VOLT_ADMIN_EMAIL` | Correo del administrador inicial | `admin@volt.local` |
+| `VOLT_ADMIN_PASSWORD` | Contraseña del administrador inicial | `Volt-Admin-Local-2026-8d4e2f` |
+| `PAGOS_PROVEEDOR` | Modo de pago | `SIMULADA` |
+
+Si defines `VOLT_ADMIN_PASSWORD`, debes usarla al iniciar sesión con el administrador.
+
+## Iniciar el proyecto
+
+Desde la carpeta raiz:
+
+```powershell
+.\start-all.ps1
+```
+
+Este script inicia el Gateway y los cinco microservicios.
+
+Alternativamente, inicia cada servicio en su propia terminal:
+
+```powershell
+.\mvnw.cmd -pl shared -DskipTests install
+.\mvnw.cmd -pl gateway spring-boot:run
 .\mvnw.cmd -pl services/ms-usuarios-auth spring-boot:run
 .\mvnw.cmd -pl services/ms-catalogo-flota spring-boot:run
 .\mvnw.cmd -pl services/ms-reservas-pagos spring-boot:run
 .\mvnw.cmd -pl services/ms-operaciones-incidencias spring-boot:run
 .\mvnw.cmd -pl services/ms-comunicacion spring-boot:run
-.\mvnw.cmd -pl gateway spring-boot:run
 ```
 
-El Gateway está en `http://localhost:8081` y cada servicio tiene `/actuator/health`.
+Espera a que aparezcan los procesos antes de abrir el navegador. El servicio principal es el Gateway en el puerto 8081.
 
-## Verificación
+## Detener el proyecto
+
+```powershell
+.\stop-all.ps1
+```
+
+## Abrir la aplicacion
+
+Abre:
+
+```text
+http://localhost:8081/index.html
+```
+
+Pagina principales:
+
+| Pagina | URL |
+|---|---|
+| Explorar patinetas y mapa | `http://localhost:8081/index.html` |
+| Iniciar sesión | `http://localhost:8081/login.html` |
+| Crear cuenta | `http://localhost:8081/registro.html` |
+| Publicar patineta | `http://localhost:8081/publicar.html` |
+| Mis patinetas | `http://localhost:8081/propietario.html` |
+| Administracion | `http://localhost:8081/admin.html` |
+
+## Usuario administrador local
+
+Con la configuracion predeterminada:
+
+```text
+Correo: admin@volt.local
+Contraseña: Volt-Admin-Local-2026-8d4e2f
+```
+
+El usuario se crea automaticamente la primera vez que inicia el microservicio de usuarios.
+
+Para cambiarlo antes del primer inicio:
+
+```powershell
+$env:VOLT_ADMIN_EMAIL = "tu-correo@volt.local"
+$env:VOLT_ADMIN_PASSWORD = "UnaContraseñaSegura123"
+```
+
+## Publicar una patineta
+
+1. Crea una cuenta con el rol **PROPIETARIO**.
+2. Inicia sesión.
+3. Abre **Publicar patineta**.
+4. Completa ficha técnica, fotos, documentos, tarifas y punto de entrega.
+5. Introduce latitud y longitud validas.
+   - Barranquilla: aproximadamente latitud `10.9` y longitud `-74.78`.
+6. Guarda la patineta.
+
+Las patinetas publicadas quedan activas y aparecen inmediatamente en el catálogo y en el mapa de **Explorar**.
+
+## Usar el mapa
+
+El mapa aparece al inicio de la pagina de exploracion:
+
+```text
+http://localhost:8081/index.html
+```
+
+Cada marcador corresponde a una patineta activa con un punto de entrega valido. Puedes hacer clic sobre un marcador para ver la patineta.
+
+Si el navegador conserva una copia antigua, recarga con:
+
+```text
+Ctrl + F5
+```
+
+## Rutas principales del API
+
+| Ruta | Servicio |
+|---|---|
+| `/api/auth/**` | Usuarios y autenticacion |
+| `/api/catalogo/**` | Patinetas y categorías |
+| `/api/reservas/**` | Reservas y disponibilidad |
+| `/api/pagos/**` | Pagos |
+| `/api/operaciones/**` | Operaciones e incidencias |
+| `/api/ops/**` | Operaciones internas |
+| `/api/comunicacion/**` | Mensajes y comunicaciones |
+
+El catalogo publico devuelve las patinetas activas desde:
+
+```text
+GET http://localhost:8081/api/catalogo/patinetas/busqueda
+```
+
+## Esquemas de MongoDB
+
+Los validadores se encuentran en `scripts/mongodb/`. Para aplicarlos a una base de datos:
+
+```powershell
+mongosh "$env:MONGODB_URI" --file .\scripts\mongodb\apply-schemas.js
+```
+
+Comprueba que `mongosh` esté instalado y que la variable `MONGODB_URI` apunte a la base que deseas actualizar.
+
+## Ejecutar pruebas
+
+Compilar sin ejecutar pruebas:
+
+```powershell
+.\mvnw.cmd -q -pl gateway,services/ms-catalogo-flota -am -DskipTests package
+```
+
+Ejecutar las pruebas del proyecto:
 
 ```powershell
 .\mvnw.cmd -B verify
 ```
 
-## Variables de entorno (`-Dspring-boot.run.arguments` o variables globales)
+## Solucion de problemas
 
-```dotenv
-SERVER_PORT=8081
-MONGODB_URI=mongodb+srv://duvanjavier159_db_user:<db_password>@patinetas.un4fxyk.mongodb.net/
-JWT_SECRET=volt-dev-secret-2026-8f7a9c3d2b5e4f60
-VOLT_INTERNAL_KEY=volt-internal-dev-key
-PAGOS_PROVEEDOR=SIMULADA
-MAIL_SMTP_HOST=localhost
-```
+### No aparecen patinetas en el mapa
 
-⚠️ **Importante:** cambia `JWT_SECRET` y `VOLT_INTERNAL_KEY` en producción y no compartas credenciales. Los valores de desarrollo están solo en código/documentación para pruebas locales.
+- Confirma que el microservicio de catálogo esté iniciado en el puerto 8083.
+- Confirma que `MONGODB_URI` sea la misma usada por el navegador y los servicios.
+- Abre `http://localhost:8081/api/catalogo/patinetas/busqueda`.
+- Si devuelve `"total": 0`, la cuenta de patinetas activas esta vacia o no existe.
+- Recarga la pagina con `Ctrl + F5`.
 
-## Rutas del Gateway
+### El servicio no inicia
 
-| Ruta | Servicio |
-|---|---|
-| `/api/auth/**` | MS-UsuariosAuth |
-| `/api/catalogo/**` | MS-CatalogoFlota |
-| `/api/reservas/**`, `/api/pagos/**` | MS-ReservasPagos |
-| `/api/operaciones/**`, `/api/ops/**`, `/api/incidencias/**` | MS-OperacionesIncidencias |
-| `/api/comunicacion/**` | MS-Comunicacion |
+- Comprueba que Java 25 este instalado.
+- Comprueba que el puerto 8081 a 8086 este disponible.
+- Deten procesos Java antiguos con `.\stop-all.ps1`.
+- Define nuevamente `MONGODB_URI`.
 
-## Seguridad básica
+### Error de conexion a MongoDB
 
-- No guardes el `MONGODB_URI` real ni el `JWT_SECRET` en repositorios: usa `.env` en desarrollo y `.env.example` solo para plantilla.
-- Reemplaza `<db_password>` por una contraseña fuerte y distinta por entorno.
-- Reemplaza `JWT_SECRET` por un valor aleatorio de 32 bytes o más.
-- Si cambias el `JWT_SECRET`, invalida tokens antiguos y revisa a los usuarios deberán iniciar sesión de nuevo.
-- En producción, pon todo detrás de HTTPS/TLS (el gateway por defecto es HTTP; pon un proxy inverso si no puedes hacerlo dentro de Java).
-- El seeding del admin solo debe crear credenciales temporales en entornos locales; en producción desactiva `volt.seed.admin` y crea el admin desde un entorno seguro.
+- Comprueba usuario y contraseña de Atlas.
+- Comprueba que tu direccion IP esté permitida en Atlas.
+- Comprueba la URI sin copiar caracteres adicionales.
 
-## Esquemas MongoDB
+### La sesión no abre
 
-`squema.txt` es la fuente de verdad para los validadores JSON de las colecciones (`reservas`, `usuarios`, `cupones`, `patinetas`, etc.). Puedes volver a aplicarlos repetidamente:
-
-```powershell
-mongosh "mongodb+srv://duvanjavier159_db_user:<db_password>@patinetas.un4fxyk.mongodb.net/" --file .\scripts\mongodb\apply-schemas.js
-```
-
-Para Atlas, pasa la URI de conexión a `mongosh` sin guardarla en archivos ni compartirla.
-
-La interfaz web es el siguiente paso después de verificar el backend.
+- Vuelve a iniciar sesión.
+- Comprueba que el microservicio de usuarios este iniciado en el puerto 8082.
+- Comprueba que `JWT_SECRET` sea igual en todos los procesos si reiniciaste los servicios.
