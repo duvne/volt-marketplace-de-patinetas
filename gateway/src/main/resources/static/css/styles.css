@@ -18,3 +18,9 @@
 .field input.invalid,.field textarea.invalid{border-color:var(--red);box-shadow:0 0 0 2px rgba(227,78,88,.12)}
 [hidden]{display:none!important}
 @media(max-width:600px){.step-actions .spacer{display:none}.step-actions .btn{flex:1}}
+#map {
+  height: 380px;
+  width: 100%;
+  border-radius: 13px;
+  margin: 20px 0;
+}

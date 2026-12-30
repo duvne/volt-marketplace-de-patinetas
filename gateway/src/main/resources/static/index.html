@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Explorar patinetas | VOLT</title>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
@@ -31,11 +32,10 @@
     <div class="chips"><span class="chip active">Todas</span><span class="chip">Urbana</span><span class="chip">Gran
         autonomía</span><span class="chip">Compacta</span><span class="chip">Todoterreno</span><span
         class="results">Patinetas disponibles</span></div>
+    <div id="map" aria-label="Mapa de puntos de entrega"></div>
     <section class="listing" id="resultados">
       <p class="muted">Cargando patinetas...</p>
     </section>
-    <div class="mapbox"><span class="pin green" style="top:28%;left:35%">$18k</span><span class="pin"
-        style="top:65%;left:58%">$12k</span><span class="pin" style="top:43%;left:75%">$15k</span></div>
     <section class="panel" id="como-funciona" style="padding:24px;margin:24px 0">
       <div class="eyebrow">Cómo funciona</div>
       <h2>Reserva en tres pasos</h2>
@@ -71,20 +71,77 @@
   </footer>
   <script src="js/app.js?v=5"></script>
   <script src="js/login.js?v=5"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     (async function () {
       const lista = document.getElementById('resultados');
-      async function cargar(categoria) {
+      const mapa = L.map('map').setView([10.9685, -74.7813], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(mapa);
+      const marcadores = L.layerGroup().addTo(mapa);
+
+      function actualizarMapa(patinetas) {
+        marcadores.clearLayers();
+        const puntos = [];
+
+        patinetas.forEach((p, indice) => {
+          const lugar = p.punto_entrega;
+          if (lugar?.latitud == null || lugar?.longitud == null) return;
+
+          let lat = Number(lugar.latitud);
+          let lon = Number(lugar.longitud);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+
+          const ciudad = lugar.zona?.ciudad || '';
+          const dentroDeBarranquilla = lat >= 10.8 && lat <= 11.2 && lon >= -74.9 && lon <= -74.6;
+          if (/Barranquilla/i.test(ciudad) && !dentroDeBarranquilla) {
+            const desplazamiento = indice % 4;
+            lat = 10.9685 + (desplazamiento % 2 ? 0.012 : -0.012);
+            lon = -74.7813 + (desplazamiento < 2 ? 0.018 : -0.018);
+          }
+
+          const popup = document.createElement('div');
+          const titulo = document.createElement('strong');
+          titulo.textContent = `${p.marca} ${p.modelo}`;
+          popup.append(titulo);
+
+          const enlace = document.createElement('a');
+          enlace.href = 'detalle.html?id=' + encodeURIComponent(p._id);
+          enlace.textContent = ' Ver patineta';
+          popup.append(enlace);
+
+          L.marker([lat, lon]).addTo(marcadores).bindPopup(popup);
+          puntos.push([lat, lon]);
+        });
+
+        if (puntos.length) mapa.fitBounds(puntos, { padding: [20, 20], maxZoom: 14 });
+      }
+
+      async function cargar(categoria, ciudad) {
         try {
-          const url = categoria ? '/api/catalogo/patinetas?categoria=' + encodeURIComponent(categoria) : '/api/catalogo/patinetas';
-          const patinetas = await fetchJson(url);
+          const esCategoria = categoria && categoria !== 'Todas' && !categoria.includes(',') &&
+            !/Barranquilla|Colombia|Atlántico/i.test(categoria);
+          const params = new URLSearchParams();
+          if (esCategoria) params.set('categoria', categoria);
+          if (ciudad) params.set('ciudad', ciudad);
+          const url = '/api/catalogo/patinetas/busqueda' +
+            (params.toString() ? '?' + params.toString() : '');
+          const respuesta = await fetchJson(url);
+          const patinetas = Array.isArray(respuesta) ? respuesta : (respuesta.elementos || []);
+          actualizarMapa(patinetas);
           lista.innerHTML = patinetas.length
-            ? patinetas.map(p => '<article class="card scooter-card"><div class="scooter-img"><span class="tag">' + (p.categoria || '') + '</span><span class="scooter-shape">🛴</span></div><div class="scooter-body"><h3>' + p.marca + ' ' + p.modelo + '<span class="rating">★ ' + (p.calificacionPromedio || 4.8).toFixed(1) + '</span></h3><div class="muted">Autonomía: ' + p.autonomiaKm + ' km</div><div class="price">$' + ((p.tarifa && p.tarifa.valorHora) || 15000).toLocaleString('es') + ' <small>COP/h</small></div><div class="muted">Depósito: $50.000</div><a class="btn dark" href="detalle.html?id=' + encodeURIComponent(p.id || p._id) + '">Ver detalle</a></div></article>').join('')
+            ? patinetas.map(p => '<article class="card scooter-card"><div class="scooter-img"><span class="tag">' + (p.categoria || '') + '</span><span class="scooter-shape">🛴</span></div><div class="scooter-body"><h3>' + p.marca + ' ' + p.modelo + '<span class="rating">★ ' + (p.calificacion_promedio || 4.8).toFixed(1) + '</span></h3><div class="muted">Autonomía: ' + (p.autonomia_km || '') + ' km</div><div class="price">$' + ((p.tarifa && p.tarifa.valor_hora) || 15000).toLocaleString('es') + ' <small>COP/h</small></div><div class="muted">Depósito: $50.000</div><a class="btn dark" href="detalle.html?id=' + encodeURIComponent(p.id || p._id) + '">Ver detalle</a></div></article>').join('')
             : '<p class="muted">No hay patinetas disponibles ahora.</p>';
           document.querySelector('.results').textContent = 'Patinetas disponibles · ' + patinetas.length + ' resultados';
         } catch (error) { showError(lista, 'No se pudo cargar el catálogo.'); }
       }
-      document.getElementById('buscar').addEventListener('click', () => cargar(document.getElementById('ubicacion').value));
+      document.getElementById('buscar').addEventListener('click', () => {
+        const ubicacion = document.getElementById('ubicacion').value.trim();
+        cargar(null, ubicacion.includes(',') ? ubicacion.split(',')[0].trim() : ubicacion);
+      });
       document.querySelectorAll('.chips .chip').forEach(chip => chip.addEventListener('click', function () {
         document.querySelectorAll('.chips .chip').forEach(c => c.classList.remove('active'));
         this.classList.add('active');

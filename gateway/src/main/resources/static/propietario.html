@@ -56,10 +56,23 @@
       async function cargar() {
         try {
           const patinetas = await fetchJson('/api/catalogo/mis-patinetas');
-          list.innerHTML = patinetas.length ? patinetas.map(p => '<div class="list-row"><div class="mini-scooter">🛴</div><b>' + p.marca + ' ' + p.modelo + '</b><span class="muted">' + (p.estadoPublicacion || 'BORRADOR') + '</span><span class="status">' + p.activa + '</span><a class="btn light small" href="publicar.html">Editar</a><button class="btn danger small" type="button" style="margin-left:8px" data-eliminar="' + encodeURIComponent(p.id || p._id) + '">Borrar</button></div>').join('') : '<p class="muted">No tienes patinetas.</p>';
+          list.innerHTML = patinetas.length ? patinetas.map(p => {
+            const id = p.id || p._id;
+            const estado = p.estado_publicacion || p.estadoPublicacion || 'BORRADOR';
+            const puedeEnviar = ['BORRADOR', 'RECHAZADA'].includes(estado);
+            return '<div class="list-row"><div class="mini-scooter">🛴</div><b>' + p.marca + ' ' + p.modelo + '</b><span class="muted">' + estado + '</span><span class="status">' + (p.activa ? 'Activa' : 'No activa') + '</span>' +
+              (puedeEnviar ? '<button class="btn light small" type="button" data-enviar="' + encodeURIComponent(id) + '">Publicar ahora</button>' : '') +
+              '<a class="btn light small" href="publicar.html">Editar</a><button class="btn danger small" type="button" style="margin-left:8px" data-eliminar="' + encodeURIComponent(id) + '">Borrar</button></div>';
+          }).join('') : '<p class="muted">No tienes patinetas.</p>';
           proximos.innerHTML = '<p class="muted">Consulta las reservas en la interfaz web.</p>';
           document.getElementById('ganancia').querySelector('strong').textContent = '$1.245.000 COP';
           document.getElementById('comision').querySelector('strong').textContent = '$219.000 COP';
+          document.querySelectorAll('[data-enviar]').forEach(button => button.addEventListener('click', async () => {
+            try {
+              await fetchJson('/api/catalogo/mis-patinetas/' + button.dataset.enviar + '/publicacion', { method: 'POST', body: {} });
+              await cargar();
+            } catch (e) { showError(error, e.message); }
+          }));
           document.querySelectorAll('[data-eliminar]').forEach(a => a.addEventListener('click', async (ev) => {
             ev.preventDefault();
             if (!confirm('¿Seguro que quieres borrar esta patineta?')) return;

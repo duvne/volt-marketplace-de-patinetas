@@ -11,9 +11,15 @@
     <div class="wrap nav"><a class="brand" href="index.html">ϟ <b>VOLT</b></a></div>
   </header>
   <main class="wrap">
-    <section class="pagehead"><div class="eyebrow">Disponibilidad</div><h2>Patenete en reserva</h2></section>
+    <section class="pagehead">
+      <div class="eyebrow">Publicación</div>
+      <h1>Tu patineta fue registrada</h1>
+      <p class="sub">Revisa el estado de moderación y el punto de entrega.</p>
+    </section>
     <div id="error" class="notice"></div>
-    <div class="card boxpad" id="calendario"><p class="muted">Cargando disponibilidad...</p></div>
+    <section class="card boxpad" id="confirmacion">
+      <p class="muted">Cargando información de la patineta...</p>
+    </section>
   </main>
   <footer class="footer"><div class="wrap">VOLT · Alquiler entre particulares</div></footer>
   <script src="js/app.js?v=5"></script>
@@ -21,13 +27,42 @@
     const params = new URLSearchParams(location.search);
     const id = params.get('id');
     (async function(){
-      const c = document.getElementById('calendario');
+      const contenedor = document.getElementById('confirmacion');
+      const error = document.getElementById('error');
+      if (!id) {
+        showError(error, 'No se indicó la patineta creada.');
+        contenedor.innerHTML = '<a class="btn" href="propietario.html">Ir a mis patinetas</a>';
+        return;
+      }
+      if (!getStoredToken()) {
+        location.href = 'login.html?redirect=' + encodeURIComponent(location.pathname + location.search);
+        return;
+      }
       try {
-        const ocupadas = await fetchJson('/api/reservas/disponibilidad/ocupadas?inicio=' + encodeURIComponent(new Date(Date.now()+3600000).toISOString()) + '&fin=' + encodeURIComponent(new Date(Date.now()+6*3600000).toISOString()));
-        c.innerHTML = '<pre>' + JSON.stringify(ocupadas, null, 2) + '</pre>';
+        const patineta = await fetchJson('/api/catalogo/mis-patinetas/' + encodeURIComponent(id));
+        const estado = patineta.estado_publicacion || patineta.estadoPublicacion || 'EN_REVISION';
+        const punto = patineta.punto_entrega;
+        const mensajeEstado = estado === 'EN_REVISION'
+          ? 'Está pendiente de aprobación por un administrador.'
+          : estado === 'APROBADA'
+            ? 'Ya está aprobada y disponible en el catálogo.'
+            : estado === 'RECHAZADA'
+              ? 'Fue rechazada. Revisa las observaciones y envíala nuevamente.'
+              : 'Aún no está disponible para reservas.';
+        contenedor.innerHTML =
+          '<div class="eyebrow">Estado: ' + estado + '</div>' +
+          '<h2>' + String(patineta.marca || '') + ' ' + String(patineta.modelo || '') + '</h2>' +
+          '<p>' + mensajeEstado + '</p>' +
+          (punto ? '<p class="muted"><b>Punto de entrega:</b> ' + String(punto.direccion || '') +
+            '<br><b>Ciudad:</b> ' + String(punto.zona && punto.zona.ciudad || '') +
+            '<br><b>Coordenadas:</b> ' + String(punto.latitud) + ', ' + String(punto.longitud) + '</p>' : '') +
+          '<div class="step-actions">' +
+          '<a class="btn" href="propietario.html">Ir a mis patinetas</a>' +
+          '<a class="btn light" href="index.html">Volver al mapa</a>' +
+          '</div>';
       } catch(e) {
-        if (!getStoredToken()) { location.href = 'login.html?redirect=' + encodeURIComponent(location.pathname); return; }
-        showError(document.getElementById('error'), e.message || 'Sin disponibilidad'); c.innerHTML = '<p class="muted">Sin datos de disponibilidad.</p>';
+        showError(error, e.message || 'No se pudo cargar la patineta.');
+        contenedor.innerHTML = '<a class="btn" href="propietario.html">Ir a mis patinetas</a>';
       }
     })();
   </script>

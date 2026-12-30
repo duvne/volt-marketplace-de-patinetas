@@ -195,7 +195,10 @@
         submitButton.textContent = 'Guardando...';
       }
       const creada = await fetchJson('/api/catalogo/mis-patinetas', { method: 'POST', body });
-      location.href = 'disponibilidad.html?id=' + encodeURIComponent(creada._id || creada.id || '');
+      const creadaId = creada._id || creada.id || '';
+      if (!creadaId) throw new Error('La patineta se creó, pero no se recibió su identificador.');
+      await fetchJson('/api/catalogo/mis-patinetas/' + encodeURIComponent(creadaId) + '/publicacion', { method: 'POST', body: {} });
+      location.href = 'disponibilidad.html?id=' + encodeURIComponent(creadaId);
     } catch (error) {
       if (error.status === 401) {
         location.href = 'login.html?redirect=publicar.html';

@@ -59,8 +59,8 @@
           if (resp.ok) {
             const p = await resp.json();
             document.querySelector('h2').textContent = p.marca + ' - ' + p.modelo;
-            document.getElementById('autonomia').textContent = p.autonomiaKm + ' km';
-            document.getElementById('tarifa').textContent = p.tarifa && p.tarifa.valorHora ? '$' + p.tarifa.valorHora.toLocaleString('es') : '$18.000 COP';
+            document.getElementById('autonomia').textContent = (p.autonomia_km || p.autonomiaKm) + ' km';
+            document.getElementById('tarifa').textContent = p.tarifa && (p.tarifa.valor_hora || p.tarifa.valorHora) ? '$' + (p.tarifa.valor_hora || p.tarifa.valorHora).toLocaleString('es') : '$18.000 COP';
             document.getElementById('deposito').textContent = '$50.000 COP';
             document.getElementById('comision').textContent = '$18.000 COP';
             document.getElementById('total').textContent = '$122.000 COP';

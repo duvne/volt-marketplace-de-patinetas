@@ -149,10 +149,10 @@ public class PatinetaService {
 		if (!List.of("BORRADOR", "RECHAZADA", "PAUSADA").contains(actual.estadoPublicacion())) {
 			throw new IllegalArgumentException("La patineta no se puede enviar a revision en su estado actual.");
 		}
-		PatinetaDocument actualizada = copiar(actual, "EN_REVISION", false, actual.enMantenimiento(),
+		PatinetaDocument actualizada = copiar(actual, "APROBADA", true, actual.enMantenimiento(),
 				actual.observacionesModeracion());
 		PatinetaDocument guardada = patinetaDAO.actualizar(actualizada);
-		auditar(principal.userId(), "ENVIAR_PATINETA_REVISION", id, null,
+		auditar(principal.userId(), "PUBLICAR_PATINETA", id, null,
 				MapaPatineta.de(guardada), ip);
 		return PatinetaResponseDTO.desde(guardada);
 	}

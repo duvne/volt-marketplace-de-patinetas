@@ -25,6 +25,11 @@
       <p class="sub">Revisa actas de entrega, disputas y reservas de la plataforma.</p>
     </section>
     <div id="error" class="notice"></div>
+    <section class="pagehead" style="padding:0 0 10px">
+      <div class="eyebrow">Catálogo</div>
+      <h2>Patinetas pendientes</h2>
+    </section>
+    <section id="patinetasPendientes" class="admin-list"></section>
     <section class="admin-grid">
       <div>
         <div class="pagehead" id="actas" style="padding:0 0 10px">
@@ -138,6 +143,46 @@
         }
       }
 
+      async function cargarPatinetasPendientes() {
+        const target = document.getElementById('patinetasPendientes');
+        try {
+          const data = await fetchJson('/api/catalogo/admin/patinetas/pendientes');
+          const patinetas = Array.isArray(data) ? data : (data.elementos || []);
+          target.innerHTML = patinetas.length ? patinetas.map(p => {
+            const id = p.id || p._id;
+            const punto = p.punto_entrega;
+            return '<article class="card admin-card"><div class="eyebrow">En revisión</div>' +
+              '<b>' + escapeHtml(p.marca + ' ' + p.modelo) + '</b>' +
+              row('Categoría', p.categoria) + row('Autonomía', p.autonomiaKm || p.autonomia_km) +
+              row('Dirección', punto && punto.direccion) +
+              row('Coordenadas', punto ? (punto.latitud + ', ' + punto.longitud) : '') +
+              '<div style="margin-top:12px"><button class="btn" type="button" data-aprobar="' + encodeURIComponent(id) + '">Aprobar</button>' +
+              '<button class="btn danger small" type="button" style="margin-left:8px" data-rechazar="' + encodeURIComponent(id) + '">Rechazar</button></div></article>';
+          }).join('') : '<article class="card admin-card"><div class="eyebrow">Sin datos</div><b>No hay patinetas pendientes.</b></article>';
+
+          document.querySelectorAll('[data-aprobar]').forEach(button => button.addEventListener('click', () => moderarPatineta(button.dataset.aprobar, true)));
+          document.querySelectorAll('[data-rechazar]').forEach(button => button.addEventListener('click', () => {
+            const observaciones = prompt('Motivo del rechazo (opcional):') || '';
+            moderarPatineta(button.dataset.rechazar, false, observaciones);
+          }));
+        } catch (e) {
+          showError(error, e.message);
+        }
+      }
+
+      async function moderarPatineta(id, aprobado, observaciones) {
+        try {
+          await fetchJson('/api/catalogo/admin/patinetas/' + id + '/moderacion', {
+            method: 'POST',
+            body: { aprobado: aprobado, observaciones: observaciones || null }
+          });
+          await cargarPatinetasPendientes();
+        } catch (e) {
+          showError(error, e.message);
+        }
+      }
+
+      cargarPatinetasPendientes();
       cargar('/api/ops/actas', document.getElementById('actasLista'), renderActa, 'No hay actas registradas.');
       cargar('/api/ops/disputas', document.getElementById('disputasLista'), renderDisputa, 'No hay disputas registradas.');
       cargar('/api/reservas/admin/todas', document.getElementById('reservasLista'), renderReserva, 'No hay reservas registradas.');

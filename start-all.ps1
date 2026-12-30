@@ -1,5 +1,5 @@
 # VOLT Platform - Start All Services
-$projectRoot = "C:\Users\duvan\OneDrive\DOCUME~1\VISUAL~1\PROYEC~1\PROYEC~1"
+$projectRoot = $PSScriptRoot
 
 Write-Host "=========================================="
 Write-Host "VOLT Platform - Iniciando todos los servicios"
