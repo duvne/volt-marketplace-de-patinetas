@@ -104,11 +104,25 @@ Espera a que aparezcan los procesos antes de abrir el navegador. El servicio pri
 
 ## Abrir la aplicacion
 
-Abre:
+Aplicacion desplegada en Railway:
+
+[https://volt-marketplace-de-patinetas-production.up.railway.app/index.html](https://volt-marketplace-de-patinetas-production.up.railway.app/index.html)
+
+Para abrir el proyecto ejecutandolo localmente:
 
 ```text
 http://localhost:8081/index.html
 ```
+
+## Capturas de pantalla
+
+### Explorar patinetas
+
+![Explorador de patinetas con mapa y resultados](docs/images/explorar-patinetas.png)
+
+### Publicar una patineta
+
+![Formulario para publicar una patineta](docs/images/publicar-patineta.png)
 
 Pagina principales:
 
